@@ -2,21 +2,6 @@
 
 Actions cues allows to control other cues status or parameters.
 
-## Collection Cue
-
-This cue allow to tigger multiple cues at once, for each cue a different action can be specified.<br>
-The execution is instantaneous, it doesn't keep track of the status of triggered cues.
-
-### Options (Edit Collection)
-
-```{image} ../_static/collection_cue_options.png
-:alt: Collection cue options
-:align: center
-```
-
-You can Add cues to the collection via the `Add` button, and remove the selected one with the `Remove` button.
-To edit a value (Cue, Action) `Double-Click` on it.
-
 ## Stop All
 
 This cue simply stop all the running cues,

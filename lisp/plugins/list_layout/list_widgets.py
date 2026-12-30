@@ -38,8 +38,11 @@ class HotKeyWidget(QLabel):
         super().__init__(*args, **kwargs)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAlignment(Qt.AlignCenter)
-        item.cue.changed("controller").connect(self.__update, Connection.QtQueued)
-        self.__update(item.cue.controller)
+        if "controller" in item.cue.properties_names():
+            item.cue.changed("controller").connect(
+                self.__update, Connection.QtQueued
+            )
+            self.__update(item.cue.controller)
         
     def __update(self, oneController):
         if 'keyboard' in oneController:
@@ -56,8 +59,7 @@ class RepeatWidget(QLabel):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAlignment(Qt.AlignCenter)
         if hasattr(item.cue, 'media'):
-            self.__update(item.cue.media._GstMedia__loop)
-            # set signal handler so that self.__update is called when item.cue.media._GstMedia__loop changes
+            self.__update(item.cue.media.loop)
             item.cue.media.changed("loop").connect(self.__update, Connection.QtQueued)
         
     def __update(self, whichMedia):
@@ -116,9 +118,6 @@ class CueStatusIcons(QWidget):
         self._icon = None
         self._item = item
 
-        self._item.cue.changed("icon").connect(
-            self.updateIcon, Connection.QtQueued
-        )
         self._item.cue.interrupted.connect(self.updateIcon, Connection.QtQueued)
         self._item.cue.started.connect(self.updateIcon, Connection.QtQueued)
         self._item.cue.stopped.connect(self.updateIcon, Connection.QtQueued)

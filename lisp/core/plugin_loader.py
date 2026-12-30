@@ -122,7 +122,7 @@ class PluginsLoader:
 
             self.failed.add(plugin)
             raise PluginInitFailedException(
-                f'--> Failed to initialize plugin: "{plugin.Name}"'
+                f'Failed to initialize plugin: "{plugin.Name}"'
             ) from e
 
     def _should_resolve(self, plugin: Type[Plugin]) -> bool:

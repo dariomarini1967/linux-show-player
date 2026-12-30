@@ -57,6 +57,8 @@ class GstMedia(Media):
     pipe = Property(default=())
     elements = Property(default=GstMediaElements.class_defaults())
 
+    _jack_fallback_notified = False
+
     def __init__(self):
         super().__init__()
         self.elements = GstMediaElements()
@@ -64,7 +66,6 @@ class GstMedia(Media):
         self.__pipeline = None
         self.__finalizer = None
         self.__loop = 0  # current number of loops left to do
-        self.__dario='d'
         self.__current_pipe = None  # A copy of the pipe property
 
         self.changed("loop").connect(self.__on_loops_changed)
@@ -221,6 +222,27 @@ class GstMedia(Media):
             self.__current_pipe = new_pipe
             self.__init_pipeline()
 
+    def __append_fallback_sink(self, all_elements):
+        # The pipeline keeps requesting JackSink, the fallback applies only to
+        # the live pipeline, so the session still uses JACK when available
+        try:
+            self.elements.append(all_elements["AutoSink"](self.__pipeline))
+        except Exception:
+            logger.exception(
+                translate("GstMediaError", "Cannot create the fallback output")
+            )
+            return
+
+        if not GstMedia._jack_fallback_notified:
+            GstMedia._jack_fallback_notified = True
+            logger.warning(
+                translate(
+                    "GstMediaWarning",
+                    "JACK is not available, using the system audio output "
+                    "instead",
+                )
+            )
+
     def __init_pipeline(self):
         # Make a copy of the current elements properties
         elements_properties = self.elements.properties()
@@ -257,6 +279,8 @@ class GstMedia(Media):
                     ).format(element),
                     exc_info=True,
                 )
+                if element == "JackSink":
+                    self.__append_fallback_sink(all_elements)
 
         # Reload the elements properties
         self.elements.update_properties(elements_properties)

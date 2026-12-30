@@ -21,7 +21,8 @@ from PyQt5.QtWidgets import (
     QComboBox,
     QLabel,
     QVBoxLayout,
-    QPushButton
+    QPushButton,
+    QMessageBox,
 )
 from pyalsa import alsacard
 
@@ -32,10 +33,10 @@ from lisp.ui.settings.pages import SettingsPage
 from lisp.ui.ui_utils import translate
 
 import logging
+
 import jack
 
 logger = logging.getLogger(__name__)
-
 
 
 class AlsaSinkSettings(SettingsPage):
@@ -65,45 +66,50 @@ class AlsaSinkSettings(SettingsPage):
         self.helpLabel.setWordWrap(True)
         self.deviceGroup.layout().addWidget(self.helpLabel)
 
-        self.darioLabel = QLabel(self.deviceGroup)
-        self.darioLabel.setWordWrap(True)
-        self.darioLabel.setText("messaggio di prova")
-        self.deviceGroup.layout().addWidget(self.darioLabel)
+        self.jackConnectionsButton = QPushButton(self)
+        self.jackConnectionsButton.clicked.connect(
+            self.open_jack_connections_dialog
+        )
+        self.layout().addWidget(self.jackConnectionsButton)
 
         self.retranslateUi()
-        
-        # Create a new button
-        open_jack_connections_button = QPushButton("Open Jack Connections", self)
-        # Add the button to the layout
-        self.layout().addWidget(open_jack_connections_button)
-        # Connect the button's clicked signal to a slot that opens the JackConnectionsDialog
-        open_jack_connections_button.clicked.connect(self.open_jack_connections_dialog)
 
     def open_jack_connections_dialog(self):
-        # Create and show the JackConnectionsDialog
-        self._temp_jack_client = None
+        from lisp import backend
+        from lisp.plugins.gst_backend.elements.jack_sink import JackSink
+
         try:
-            self._temp_jack_client = jack.Client(
+            client = jack.Client(
                 "LinuxShowPlayer_SettingsControl", no_start_server=True
             )
         except jack.JackError:
-            # Disable the widget
-            self.setEnabled(False)
             logger.error(
                 "Cannot connect with a running Jack server.", exc_info=True
             )
+            QMessageBox.warning(
+                self,
+                translate("AlsaSinkSettings", "JACK not available"),
+                translate(
+                    "AlsaSinkSettings", "Cannot connect with a running JACK server."
+                ),
+            )
+            return
 
-        dialog = JackConnectionsDialog(self._temp_jack_client, parent=self)
-        from lisp.plugins.gst_backend.elements.jack_sink import JackSink
-        dialog.set_connections(JackSink.default_connections(self._temp_jack_client).copy())
-        dialog.exec()
-        if dialog.result() == dialog.Accepted:
-            from lisp import backend
-            backend.CurrentBackend.Config["default_jack_connections"] = dialog.connections
-            backend.CurrentBackend.Config.write()
+        try:
+            dialog = JackConnectionsDialog(client, parent=self)
+            dialog.set_connections(JackSink.default_connections(client))
+            if dialog.exec() == dialog.Accepted:
+                config = backend.CurrentBackend.Config
+                config["default_jack_connections"] = dialog.connections
+                config.write()
+        finally:
+            client.close()
 
     def retranslateUi(self):
         self.deviceGroup.setTitle(translate("AlsaSinkSettings", "ALSA device"))
+        self.jackConnectionsButton.setText(
+            translate("AlsaSinkSettings", "Open Jack Connections")
+        )
         self.helpLabel.setText(
             translate(
                 "AlsaSinkSettings",

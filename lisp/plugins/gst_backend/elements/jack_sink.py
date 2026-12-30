@@ -91,9 +91,8 @@ class JackSink(GstMediaElement):
         from lisp import backend
         config = backend.CurrentBackend.Config
         if "default_jack_connections" in config:
-            connections = config["default_jack_connections"]
-            return connections
-        
+            return [list(ports) for ports in config["default_jack_connections"]]
+
         # Up to 8 channels
         connections = [[] for _ in range(8)]
 

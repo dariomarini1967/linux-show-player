@@ -117,7 +117,8 @@ class Cue(HasProperties):
     _type_ = WriteOnceProperty()
     id = WriteOnceProperty()
     name = Property(default="Untitled")
-    icon = Property(default="led")
+    # Fixed per cue type, not saved in sessions
+    icon = "led"
     index = Property(default=-1)
     description = Property(default="")
     stylesheet = Property(default="")
